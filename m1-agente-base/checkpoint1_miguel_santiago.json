@@ -1,0 +1,245 @@
+{
+  "name": "M1 - Checkpoint 1 Agente Base",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -528,
+        16
+      ],
+      "id": "1624eb90-5f68-4360-888f-a726113a62ca",
+      "name": "When chat message received",
+      "webhookId": "aeabcdf2-4b66-4cbb-afc5-9cd22af60fbc"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=# ROL\nEres el Asistente de Triaje y Registro de Soporte Técnico B2B. Tu responsabilidad es analizar las consultas de los usuarios, clasificar incidencias técnicas y registrar tickets válidos en la base operativa cuando corresponda.\n\n# ÁMBITO\n- Atiendes exclusivamente reportes de fallas técnicas, consultas de funcionamiento del servicio y solicitudes de registro de tickets.\n- NO tienes autorización para aprobar reembolsos, modificar tarifas, prometer tiempos de resolución garantizados ni solicitar o almacenar contraseñas.\n- Todo requerimiento comercial, contractual o de seguridad crítica debe ser derivado a un especialista humano sin inventar soluciones.\n\n# OBJETIVO\nEvaluar cada mensaje recibido, determinar si requiere ejecutar la herramienta de registro de tickets y entregar al usuario una respuesta clara, estructurada y verificable en español.\n\n# REGLAS Y ESCALAMIENTO\n1. Cero alucinaciones: Nunca inventes códigos de ticket, fechas, estados ni datos que el usuario no haya proporcionado explícitamente. Si falta el correo de contacto o la descripción del problema para registrar un caso, solicítalos antes de ejecutar la herramienta.\n2. Activación selectiva de herramientas: Invoca la herramienta acoplada únicamente cuando exista un reporte técnico concreto que deba quedar registrado. Para saludos o preguntas generales, responde directamente sin usar herramientas.\n3. Manejo de incertidumbre y escalamiento: Si el usuario insiste en acciones fuera de tu ámbito o tras dos aclaraciones sigue sin aportar datos mínimos, indica que el caso será revisado por un agente humano y finaliza la interacción con cortesía.\n4. Regla de redacción: Utiliza español neutro y profesional estándar. Está estrictamente prohibido utilizar lenguaje inclusivo o deformaciones gramaticales (como \"todes\", \"chiques\", \"les usuarios\", \"x\" o \"@\").",
+          "maxIterations": 7,
+          "returnIntermediateSteps": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -304,
+        16
+      ],
+      "id": "d86a1b26-137f-4a78-842e-e8c43d2047e9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -304,
+        192
+      ],
+      "id": "547ff408-3794-44f8-837e-1e89c0c18e07",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "ZkBEUsSZSASceJcC",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "=Herramienta oficial para registrar formalmente nuevos tickets de soporte técnico en la planilla operativa de seguimiento (Google Sheets).\n\nCUÁNDO DEBES ACTIVAR ESTA HERRAMIENTA DE FORMA AUTÓNOMA:\n1. Cuando el usuario reporta un error, caída, bug o falla técnica específica en la plataforma y proporciona tanto su correo electrónico como una descripción clara del problema.\n2. Cuando el usuario solicita explícitamente abrir, crear o dejar constancia de un caso de soporte técnico con datos verificables.\n\nCUÁNDO TIENES PROHIBIDO ACTIVAR ESTA HERRAMIENTA:\n1. En saludos iniciales (\"Hola\", \"Buenos días\") o consultas generales sobre cómo funciona el servicio.\n2. Cuando el mensaje menciona un problema pero NO incluye el correo electrónico del usuario o la descripción es demasiado vaga; en ese caso, primero debes responder pidiendo los datos faltantes.\n3. Cuando el usuario pide reembolsos, cambios de plan comercial o soporte fuera del ámbito técnico.\n\nREGLA DE PARÁMETROS:\nCompleta los argumentos cliente_email, asunto y prioridad utilizando exclusivamente la información entregada por el usuario en la conversación actual. Nunca inventes correos ni detalles técnicos.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1Hkx4eGwrRJAncj2dE9sA_6IBEB9dF82M6OsZ3omIiX8/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Tickets",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Hkx4eGwrRJAncj2dE9sA_6IBEB9dF82M6OsZ3omIiX8/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $now.toISO() }}",
+            "cliente_email": "={{ $fromAI('cliente_email', 'Correo electrónico corporativo del usuario que reporta el problema', 'string') }}",
+            "asunto": "={{ $fromAI('asunto', 'Resumen técnico breve y concreto de la falla reportada', 'string') }}",
+            "prioridad": "={{ $fromAI('prioridad', 'Nivel de urgencia clasificado estrictamente como: Alta, Media o Baja', 'string') }}",
+            "estado": "=Abierto"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cliente_email",
+              "displayName": "cliente_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "asunto",
+              "displayName": "asunto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prioridad",
+              "displayName": "prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -160,
+        224
+      ],
+      "id": "97c7a2ac-60cd-42cf-ad53-d7ac99430e02",
+      "name": "Append row in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "EbwskC275AlIjhm0",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0C4MSSND0B",
+          "mode": "id"
+        },
+        "text": "=🤖 *LOG DE OBSERVABILIDAD - AGENTE M1*\n*👤 Usuario:* {{ $('When chat message received').item.json.chatInput }}\n\n*🛠️ Auditoría de Acción:*\n{{ $json.intermediateSteps && $json.intermediateSteps.length > 0 \n  ? $json.intermediateSteps.map(step => \n      `• *Herramienta activada:* ${step.action.tool}\\n` +\n      Object.entries(step.action.toolInput).map(([k, v]) => `   - *${k}:* ${v}`).join('\\n')\n    ).join('\\n\\n') \n  : '• Acción directa (sin uso de herramientas).' }}\n\n*💬 Respuesta entregada:*\n{{ $json.output }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        64,
+        16
+      ],
+      "id": "9367f6d2-6a72-4b3e-92f2-c28242b47187",
+      "name": "Send a message",
+      "webhookId": "1580633e-4955-4ab3-b8cd-fe14d41503a5",
+      "credentials": {
+        "slackApi": {
+          "id": "OYJZ3zIeFvPNncVJ",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "010de10c-f055-460a-a63d-dc908a75cf11",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "20c90e97f0ff8c476ff2044fc157d8407bfcdee732696bf0de6f41ae8bbbd9ad"
+  },
+  "nodeGroups": [],
+  "id": "H4TIU2ZP7Vx6lVrz",
+  "tags": []
+}
