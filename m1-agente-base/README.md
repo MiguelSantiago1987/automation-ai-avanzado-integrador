@@ -8,7 +8,7 @@ Actúa como Asistente de Triaje y Registro de Soporte Técnico B2B en **n8n** co
 - Cuenta con una descripción semántica detallada que define cuándo activarla y cuándo omitirla, completando los campos (`fecha`, `cliente_email`, `asunto`, `prioridad` y `estado`) sin inventar información.
 
 ## Límite de iteraciones
-- Configurado en **Max Iterations = 6** dentro de las opciones avanzadas del nodo **AI Agent** (dentro del rango permitido de 5 a 10 iteraciones) para evitar bucles lógicos y acotar el consumo de tokens.
+- Configurado en **Max Iterations = 7** dentro de las opciones avanzadas del nodo **AI Agent** (dentro del rango permitido de 5 a 10 iteraciones) para evitar bucles lógicos y acotar el consumo de tokens.
 
 ## Observabilidad
 - Conectado a un nodo final de **Slack** que envía el log de observabilidad con el input del usuario, la ejecución de herramientas (cuando aplica) y la respuesta final entregada, auditado en verde antes de exportar `checkpoint1_nombre_apellido.json`.
